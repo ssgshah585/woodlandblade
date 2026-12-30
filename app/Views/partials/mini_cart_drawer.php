@@ -60,13 +60,13 @@ $cur = active_currency();
       <div class="flex items-center justify-between text-xs text-silver">
         <span class="flex items-center gap-1.5">
           <span>Shipping Fee</span>
-          <span class="rounded bg-gold/15 px-1.5 py-0.5 text-[9px] font-semibold text-gold">Insured Courier</span>
+          <span class="rounded bg-gold/15 px-1.5 py-0.5 text-[9px] font-semibold text-gold" id="wb-shipping-destination"><?= !empty($cart['shipping_country']) ? 'Est. to ' . e($cart['shipping_country']) : 'At checkout' ?></span>
         </span>
-        <span id="wb-mini-cart-shipping" class="text-champagne font-medium tabular-nums"><?= e(money($cart['shipping_amount'] ?? 10.00, $cur, true)) ?></span>
+        <span id="wb-mini-cart-shipping" class="text-champagne font-medium tabular-nums"><?= ($cart['shipping']['allowed'] ?? true) ? e(money($cart['shipping_amount'] ?? 0, $cur, true)) : 'Unavailable' ?></span>
       </div>
       <div class="flex items-center justify-between text-sm font-semibold border-t border-white/10 pt-2">
         <span class="text-champagne">Estimated Total</span>
-        <span id="wb-mini-cart-total" class="text-gold text-lg tabular-nums"><?= e(money($cart['grand_total'] ?? (($cart['subtotal'] ?? 0) + 10.00), $cur, true)) ?></span>
+        <span id="wb-mini-cart-total" class="text-gold text-lg tabular-nums"><?= e(money($cart['grand_total'] ?? ($cart['subtotal'] ?? 0), $cur, true)) ?></span>
       </div>
       <p class="text-[10px] text-silver/70">Verified Advance Bank Transfer before dispatch. No COD.</p>
       <div class="mt-3 grid grid-cols-2 gap-2.5 pt-1">

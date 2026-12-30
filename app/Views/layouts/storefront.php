@@ -149,7 +149,7 @@ $themeCookie = ($_COOKIE['wb_theme'] ?? 'dark') === 'light' ? 'light' : 'dark';
     window.WB_ANIM = <?= json_encode($wbAnimPayload) ?>;
   </script>
   <script src="<?= e(asset('assets/js/showcase.min.js')) ?>" defer></script>
-  <script src="<?= e(asset('assets/js/app.min.js')) ?>" defer></script>
+  <script src="<?= e(asset('assets/js/app.min.js')) ?>?v=quote2" defer></script>
   <script src="<?= e(asset('assets/js/chat.min.js')) ?>?v=contact1" defer></script>
 </body>
 </html>

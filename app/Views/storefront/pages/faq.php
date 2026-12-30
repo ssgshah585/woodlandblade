@@ -10,7 +10,7 @@ foreach ($faqs as $f) {
     <div class="text-center max-w-2xl mx-auto mb-12">
       <span class="wb-label">Help Center &amp; Client Knowledge</span>
       <h1 class="wb-heading mt-2 text-4xl sm:text-5xl font-semibold">Frequently Asked Questions</h1>
-      <p class="mt-3 text-sm text-silver">Everything you need to know about purchasing, advance wire payments, $10 USD courier shipping, and 14-day returns.</p>
+      <p class="mt-3 text-sm text-silver">Everything you need to know about purchasing, advance wire payments, courier shipping, and 14-day returns.</p>
     </div>
 
     <!-- Quick Search / Filter Bar -->

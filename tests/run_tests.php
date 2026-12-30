@@ -104,6 +104,9 @@ try {
     $cartService->clearCart();
     $normal = $cartService->addItem(1, 2);
     assertTrue($normal['items'][0]['personalization_type'] === 'none' && (float) $normal['items'][0]['personalization_fee'] === 0.0, 'Plain bag items use none with no fee');
+    $usSummary = $cartService->getCartSummary('US');
+    assertTrue($normal['shipping_amount'] === $usSummary['shipping_amount'] && $normal['grand_total'] === $usSummary['grand_total'],
+        'Default guest bag and US checkout show matching shipping and totals');
     $withText = $cartService->addItem(1, 1, null, ['is_personalized' => true, 'type' => 'text', 'text' => '0']);
     assertTrue(count($withText['items']) === 2 && $withText['items'][1]['personalization_text'] === '0'
         && abs($withText['items'][1]['unit_price'] - $normal['items'][0]['unit_price'] - 10) < 0.001, 'Engraving remains distinct and is charged once');

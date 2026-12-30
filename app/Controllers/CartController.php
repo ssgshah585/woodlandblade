@@ -209,7 +209,8 @@ class CartController
             'discount_amount' => $cart['discount_amount'],
             'grand_total' => $cart['grand_total'],
             'subtotal_formatted' => money($cart['subtotal'], $cur, true),
-            'shipping_formatted' => money($cart['shipping_amount'] ?? 0.0, $cur, true),
+            'shipping_label' => $cart['shipping_country'] ? 'Est. to ' . $cart['shipping_country'] : 'At checkout',
+            'shipping_formatted' => $cart['shipping']['allowed'] ? money($cart['shipping_amount'], $cur, true) : 'Unavailable',
             'discount_formatted' => money($cart['discount_amount'], $cur, true),
             'grand_total_formatted' => money($cart['grand_total'], $cur, true),
         ];

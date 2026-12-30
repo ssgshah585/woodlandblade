@@ -310,13 +310,15 @@ class CartService
 
         $afterDiscount = max(0.0, round($subtotal - $discountAmount, 2));
 
-        // Default $10.00 USD insured courier dispatch fee when items are added to collection bag
-        $defaultShippingAmount = !empty($items) ? 10.00 : 0.0;
-
+        // Match the initial checkout destination without changing the configured rates.
+        if (!$shippingCountry && $items) {
+            $customerId = (int) Session::get('customer_id', 0);
+            $shippingCountry = $customerId ? (\App\Models\Customer::getAddresses($customerId)[0]['country_code'] ?? 'US') : 'US';
+        }
         $shippingCalc = [
             'allowed' => true,
             'reason' => null,
-            'shipping_amount' => $defaultShippingAmount,
+            'shipping_amount' => 0.0,
             'carrier' => 'Standard Insured Courier',
             'estimated_days' => '3-5 business days',
             'country_name' => 'Worldwide',
@@ -339,6 +341,7 @@ class CartService
             'coupon_code' => $couponCode,
             'coupon_message' => $couponMessage,
             'discount_amount' => $discountAmount,
+            'shipping_country' => $shippingCountry,
             'shipping' => $shippingCalc,
             'shipping_amount' => $shippingCalc['shipping_amount'],
             'tax_amount' => $taxAmount,

@@ -51,7 +51,7 @@ $platforms = $enabledPlatforms ?? [];
           <li><a href="<?= e(url('/faq')) ?>" class="hover:text-gold transition">Frequently Asked Questions (FAQ)</a></li>
           <li><a href="<?= e(url('/complaint')) ?>" class="hover:text-gold transition">Customer Complaint Desk</a></li>
           <li><a href="<?= e(url('/contact')) ?>" class="hover:text-gold transition">Contact Us &amp; Studio Location</a></li>
-          <li><a href="<?= e(url('/page/shipping-policy')) ?>" class="hover:text-gold transition">Shipping &amp; Delivery ($10 USD)</a></li>
+          <li><a href="<?= e(url('/page/shipping-policy')) ?>" class="hover:text-gold transition">Shipping &amp; Delivery</a></li>
           <li><a href="<?= e(url('/page/refund-policy')) ?>" class="hover:text-gold transition">Refund Policy (14-Day)</a></li>
           <li><a href="<?= e(url('/page/return-exchange-policy')) ?>" class="hover:text-gold transition">Return &amp; Exchange Policy</a></li>
           <li><a href="<?= e(url('/page/terms-and-conditions')) ?>" class="hover:text-gold transition">Terms &amp; Conditions</a></li>

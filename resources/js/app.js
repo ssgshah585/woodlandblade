@@ -248,8 +248,10 @@
     const shippingEl = document.getElementById("wb-mini-cart-shipping");
     const totalEl = document.getElementById("wb-mini-cart-total");
     if (subtotalEl) subtotalEl.textContent = cart.subtotal_formatted || "$0.00";
-    if (shippingEl) shippingEl.textContent = cart.shipping_formatted || "$10.00";
-    if (totalEl) totalEl.textContent = cart.grand_total_formatted || "$10.00";
+    const destination = document.getElementById("wb-shipping-destination");
+    if (destination) destination.textContent = cart.shipping_label || "At checkout";
+    if (shippingEl) shippingEl.textContent = cart.shipping_formatted || "$0.00";
+    if (totalEl) totalEl.textContent = cart.grand_total_formatted || "$0.00";
     if (!body) return;
 
     if (!cart.items || cart.items.length === 0) {
@@ -549,11 +551,16 @@
     const submitBtn = document.getElementById("checkout-submit-btn");
     const errorBox = document.getElementById("checkout-shipping-alert");
 
+    let quoteVersion = 0;
     async function refreshQuote() {
+      const version = ++quoteVersion;
       const country = countrySelect.value;
+      if (submitBtn) submitBtn.disabled = true;
       try {
         const res = await fetch(urlFor("/api/checkout/quote?country=" + encodeURIComponent(country)));
         const q = await res.json();
+        if (version !== quoteVersion) return;
+        if (!res.ok || typeof q.allowed !== "boolean") throw new Error("Invalid shipping quote");
         const setTxt = (id, v) => {
           const el = document.getElementById(id);
           if (el) el.textContent = v;
@@ -576,7 +583,13 @@
             submitBtn.disabled = submitBtn.dataset.noBanks === "1";
           }
         }
-      } catch (_) {}
+      } catch (_) {
+        if (version !== quoteVersion) return;
+        if (errorBox) {
+          errorBox.textContent = "We couldn't refresh shipping. Please select your country again or reload this page.";
+          errorBox.classList.remove("hidden");
+        }
+      }
     }
 
     countrySelect.addEventListener("change", refreshQuote);

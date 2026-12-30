@@ -156,7 +156,7 @@ class PageController
         $faqs = Database::fetchAll('SELECT * FROM support_faqs WHERE is_active = 1 ORDER BY display_order ASC, id ASC');
         Response::html(View::render('storefront/pages/faq', [
             'pageTitle' => 'Frequently Asked Questions (FAQ) | Woodland Blade',
-            'metaDescription' => 'Find answers to common questions about Woodland Blade orders, advance bank payments, $10 USD courier shipping, delivery times, and 14-day returns.',
+            'metaDescription' => 'Find answers to common questions about Woodland Blade orders, advance bank payments, courier shipping, delivery times, and 14-day returns.',
             'canonicalUrl' => full_url('/faq'),
             'faqs' => $faqs,
         ], 'layouts/storefront'));

@@ -60,7 +60,7 @@
         <?= icon('info', 'w-3.5 h-3.5 text-gold') ?> FAQs
       </a>
       <a href="#bag-checkout" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gold/20 bg-graphite/40 text-champagne hover:border-gold hover:bg-gold/10 transition">
-        <?= icon('bag', 'w-3.5 h-3.5 text-gold') ?> Bag &amp; Checkout ($10 Shipping)
+        <?= icon('bag', 'w-3.5 h-3.5 text-gold') ?> Bag &amp; Checkout
       </a>
       <a href="#contact-studio" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gold/20 bg-graphite/40 text-champagne hover:border-gold hover:bg-gold/10 transition">
         <?= icon('phone', 'w-3.5 h-3.5 text-gold') ?> Contact &amp; Studio Address
@@ -93,7 +93,7 @@
           </div>
           <div class="bg-obsidian/80 border border-gold/25 rounded-xl px-4 py-2.5">
             <div class="text-[10px] text-gold uppercase tracking-wider">Courier Shipping</div>
-            <div class="font-serif text-sm font-semibold text-gold"><?= money($cartSummary['shipping_amount'] ?? 10.0, active_currency(), true) ?> <span class="text-[10px] text-silver font-normal">(USD $10)</span></div>
+            <div class="font-serif text-sm font-semibold text-gold"><?= money($cartSummary['shipping_amount'] ?? 0, active_currency(), true) ?> <span class="text-[10px] text-silver font-normal">(estimate)</span></div>
           </div>
           <div class="bg-obsidian/80 border border-white/10 rounded-xl px-4 py-2.5">
             <div class="text-[10px] text-silver uppercase tracking-wider">Est. Checkout Total</div>
@@ -470,22 +470,22 @@
           </div>
         </div>
 
-        <!-- Pillar 6: Shipping & Delivery Policy ($10 USD) -->
+        <!-- Pillar 6: Shipping & Delivery Policy -->
         <div class="wb-card p-5 border-gold/30 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-3">
               <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gold/15 text-gold">
                 <?= icon('truck', 'w-4 h-4') ?>
               </span>
-              <span class="text-[10px] uppercase font-semibold text-gold bg-gold/10 px-2 py-0.5 rounded border border-gold/30">$10 USD Flat Rate</span>
+              <span class="text-[10px] uppercase font-semibold text-gold bg-gold/10 px-2 py-0.5 rounded border border-gold/30">Estimated at checkout</span>
             </div>
             <h3 class="font-serif text-lg text-champagne font-semibold mb-2">6. Shipping &amp; Delivery Policy</h3>
             <p class="text-xs text-silver leading-relaxed">
-              Standard insured courier dispatch fee is fixed at <strong>$10.00 USD</strong> for active bag orders. Priority delivery via UPS / FedEx / DHL Express with full tracking numbers: North America (3â€“5 days), Europe &amp; UK (5â€“8 days), Worldwide (7â€“14 days).
+              Shipping depends on the destination and parcel weight. Select your country at checkout to see the current rate and estimated delivery time.
             </p>
           </div>
           <div class="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-[11px]">
-            <span class="text-gold font-medium">Flat $10.00 Courier Fee</span>
+            <span class="text-gold font-medium">Insured delivery</span>
             <a href="<?= e(url('/shipping-policy')) ?>" class="text-gold hover:underline font-medium">Read Shipping Policy &rarr;</a>
           </div>
         </div>
@@ -544,7 +544,7 @@
             </div>
             <h3 class="font-serif text-lg text-champagne font-semibold mb-2">9. Frequently Asked Questions</h3>
             <p class="text-xs text-silver leading-relaxed">
-              Detailed answers covering order placement, advance bank wire procedures, $10 USD courier shipping, international customs clearance, Damascus blade oiling, and returns.
+              Detailed answers covering order placement, advance bank wire procedures, courier shipping, international customs clearance, Damascus blade oiling, and returns.
             </p>
           </div>
           <div class="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-[11px]">

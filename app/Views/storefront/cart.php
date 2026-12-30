@@ -97,9 +97,9 @@ $items = $cart['items'] ?? [];
             <div class="flex justify-between text-xs text-silver">
               <dt class="flex items-center gap-1.5">
                 <span>Standard Insured Shipping</span>
-                <span class="rounded bg-gold/15 px-1.5 py-0.5 text-[9px] font-semibold text-gold">Flat $10 USD</span>
+                <span class="rounded bg-gold/15 px-1.5 py-0.5 text-[9px] font-semibold text-gold">Est. to <?= e($cart['shipping_country'] ?? '') ?></span>
               </dt>
-              <dd class="tabular-nums font-medium text-champagne"><?= e(money($cart['shipping_amount'], $cur, true)) ?></dd>
+              <dd class="tabular-nums font-medium text-champagne"><?= $cart['shipping']['allowed'] ? e(money($cart['shipping_amount'], $cur, true)) : 'Unavailable' ?></dd>
             </div>
             <div class="flex justify-between border-t border-white/10 pt-3 text-base font-semibold">
               <dt class="text-champagne">Estimated Total</dt>
