@@ -1,0 +1,25 @@
+# Woodland Blade Root Security & Subdirectory Router (for XAMPP / single-dir hosts)
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block direct web access to private application directories and sensitive files
+    RewriteRule ^(app|config|database|resources|routes|storage|tests|tools|deployment|vendor)/ - [F,L]
+    RewriteRule ^(\.env(\.[a-zA-Z0-9._-]+)?|\.gitignore|tailwind\.config\.js|README\.md)$ - [F,L]
+
+    # Route root or non-public requests transparently into public/
+    RewriteCond %{REQUEST_URI} !/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<FilesMatch "(^\.env|\.(env|sql|log|md|json|lock|sh|bat|exe)$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+

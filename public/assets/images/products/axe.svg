@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#1A221E"/>
+      <stop offset="55%" stop-color="#0F1211"/>
+      <stop offset="100%" stop-color="#080A09"/>
+    </radialGradient>
+    <linearGradient id="steel" x1="220" y1="180" x2="540" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D7DFE2"/>
+      <stop offset="40%" stop-color="#7B8589"/>
+      <stop offset="70%" stop-color="#B8C2C6"/>
+      <stop offset="100%" stop-color="#4A5255"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="220" y1="220" x2="310" y2="410" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7FAFC"/>
+      <stop offset="100%" stop-color="#AAB2B4"/>
+    </linearGradient>
+    <linearGradient id="hickory" x1="480" y1="210" x2="780" y2="660" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6B442A"/>
+      <stop offset="50%" stop-color="#432818"/>
+      <stop offset="100%" stop-color="#26150C"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E5CA94"/>
+      <stop offset="50%" stop-color="#C4A46A"/>
+      <stop offset="100%" stop-color="#7A6032"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="24" stdDeviation="20" flood-color="#000" flood-opacity="0.7"/>
+    </filter>
+  </defs>
+  <rect width="1000" height="800" fill="url(#bg)"/>
+  <ellipse cx="500" cy="670" rx="340" ry="42" fill="#000" opacity="0.55"/>
+  <g filter="url(#shadow)">
+    <!-- Hickory Handle -->
+    <path d="M515 170 C535 162, 558 175, 560 205 C565 295, 620 450, 742 625 C756 645, 745 678, 720 688 C695 698, 672 682, 658 652 C568 475, 512 320, 496 200 C493 182, 502 174, 515 170 Z" fill="url(#hickory)" stroke="#2A170D" stroke-width="3"/>
+    <!-- Brass lanyard ferrule -->
+    <circle cx="712" cy="656" r="10" fill="#0C0E0D" stroke="url(#brass)" stroke-width="5"/>
+    <!-- Bearded Damascus Axe Head -->
+    <path d="M555 215 L445 208 C365 202, 285 186, 222 172 C196 245, 200 342, 245 432 C298 408, 355 372, 412 332 C448 308, 488 286, 562 282 C570 258, 568 232, 555 215 Z" fill="url(#steel)" stroke="#2D3336" stroke-width="3"/>
+    <!-- Folded Damascus wave etchings on axe blade -->
+    <g stroke="#242A2D" stroke-width="2.2" opacity="0.55" fill="none">
+      <path d="M240 205 Q320 235 410 225 T540 238"/>
+      <path d="M225 245 Q315 275 405 258 T548 258"/>
+      <path d="M222 290 Q310 318 395 295 T545 275"/>
+      <path d="M232 340 Q315 352 385 322"/>
+      <path d="M245 385 Q310 385 360 355"/>
+    </g>
+    <!-- Polished cutting bevel -->
+    <path d="M222 172 C196 245, 200 342, 245 432 L266 420 C226 338, 222 250, 244 178 Z" fill="url(#edge)" opacity="0.85"/>
+    <!-- Brass collar & wedge -->
+    <rect x="492" y="206" width="80" height="84" rx="10" transform="rotate(-8 532 248)" fill="url(#brass)" opacity="0.22"/>
+    <path d="M498 205 L566 212 L566 286 L498 278 Z" fill="none" stroke="url(#brass)" stroke-width="3" opacity="0.7"/>
+  </g>
+</svg>
+
