@@ -76,6 +76,21 @@ class CartService
         Database::execute('DELETE FROM carts WHERE id = ?', [$guestCart['id']]);
     }
 
+    // Multiple engraving choices can draw from the same product and variant inventory.
+    private function remainingStock(int $cartId, int $productId, ?int $variantId, int $excludeId, int $productStock, ?int $variantStock): int
+    {
+        $other = Database::fetchOne(
+            'SELECT SUM(quantity) AS total, SUM(CASE WHEN variant_id = ? THEN quantity ELSE 0 END) AS option_total
+             FROM cart_items WHERE cart_id = ? AND product_id = ? AND id <> ?',
+            [$variantId, $cartId, $productId, $excludeId]
+        );
+        $remaining = $productStock - (int) $other['total'];
+        if ($variantStock !== null) {
+            $remaining = min($remaining, $variantStock - (int) $other['option_total']);
+        }
+        return max(0, $remaining);
+    }
+
     public function addItem(int $productId, int $quantity = 1, ?int $variantId = null, array $personalization = []): array
     {
         if ($quantity < 1) {
@@ -110,11 +125,23 @@ class CartService
         }
 
         $isPersonalized = !empty($personalization['is_personalized']) ? 1 : 0;
-        $personalizationType = $isPersonalized ? ($personalization['type'] ?? 'text') : null;
-        $personalizationText = $isPersonalized && !empty($personalization['text']) ? trim((string) $personalization['text']) : null;
-        $personalizationLogo = $isPersonalized && !empty($personalization['logo']) ? trim((string) $personalization['logo']) : null;
+        $personalizationType = $isPersonalized ? ($personalization['type'] ?? 'text') : 'none';
+        if ($isPersonalized && !in_array($personalizationType, ['text', 'logo', 'both'], true)) {
+            throw new \InvalidArgumentException('Choose text, a logo, or both for your engraving.');
+        }
+        $personalizationText = in_array($personalizationType, ['text', 'both'], true) ? trim((string) ($personalization['text'] ?? '')) : null;
+        $personalizationLogo = in_array($personalizationType, ['logo', 'both'], true) ? trim((string) ($personalization['logo'] ?? '')) : null;
+        if ($personalizationText === '' || mb_strlen((string) $personalizationText) > 40) {
+            throw new \InvalidArgumentException('Enter 1 to 40 characters for the engraving.');
+        }
+        if ($personalizationLogo === '' || mb_strlen((string) $personalizationLogo) > 255) {
+            throw new \InvalidArgumentException('Upload a logo for the selected engraving option.');
+        }
         $personalizationFont = $isPersonalized && !empty($personalization['font']) ? trim((string) $personalization['font']) : ($isPersonalized ? 'Cinzel Serif' : null);
         $personalizationPosition = $isPersonalized && !empty($personalization['position']) ? trim((string) $personalization['position']) : ($isPersonalized ? 'Blade Center' : null);
+        if (mb_strlen((string) $personalizationFont) > 50 || mb_strlen((string) $personalizationPosition) > 50) {
+            throw new \InvalidArgumentException('Choose a valid engraving font and position.');
+        }
         $personalizationFee = $isPersonalized ? 10.00 : 0.00;
 
         $cart = $this->getOrCreateCart();
@@ -130,6 +157,8 @@ class CartService
             );
         }
 
+        $available = $this->remainingStock((int) $cart['id'], $productId, $variantId, (int) ($existing['id'] ?? 0),
+            (int) $product['stock_quantity'] - (int) $product['reserved_quantity'], isset($variant) ? (int) $variant['stock_quantity'] : null);
         $newQty = $existing ? ((int) $existing['quantity'] + $quantity) : $quantity;
         if ($newQty > $available) {
             throw new \InvalidArgumentException("Only {$available} unit(s) currently available in stock.");
@@ -163,12 +192,15 @@ class CartService
             return $this->getCartSummary();
         }
 
-        $product = Database::fetchOne('SELECT stock_quantity, reserved_quantity FROM products WHERE id = ?', [$item['product_id']]);
-        $available = max(0, (int) $product['stock_quantity'] - (int) $product['reserved_quantity']);
-        if (!empty($item['variant_id'])) {
-            $varStock = (int) Database::fetchColumn('SELECT stock_quantity FROM product_variants WHERE id = ?', [$item['variant_id']]);
-            $available = min($available, $varStock);
+        $product = Database::fetchOne('SELECT stock_quantity, reserved_quantity FROM products WHERE id = ? AND is_active = 1 AND is_archived = 0', [$item['product_id']]);
+        if (!$product) {
+            throw new \InvalidArgumentException('Selected product is unavailable.');
         }
+        if (!empty($item['variant_id'])) {
+            $varStock = (int) Database::fetchColumn('SELECT stock_quantity FROM product_variants WHERE id = ? AND product_id = ? AND is_active = 1', [$item['variant_id'], $item['product_id']]);
+        }
+        $available = $this->remainingStock((int) $cart['id'], (int) $item['product_id'], (int) $item['variant_id'] ?: null,
+            $cartItemId, (int) $product['stock_quantity'] - (int) $product['reserved_quantity'], $varStock ?? null);
         if ($quantity > $available) {
             throw new \InvalidArgumentException("Only {$available} unit(s) available in stock.");
         }
@@ -249,7 +281,7 @@ class CartService
             $r['line_total'] = $lineTotal;
             $r['is_personalized'] = $isPersonalized;
             $r['personalization_fee'] = $personalizationFee;
-            $r['personalization_type'] = $r['personalization_type'] ?? null;
+            $r['personalization_type'] = $isPersonalized ? ($r['personalization_type'] ?? 'text') : 'none';
             $r['personalization_text'] = $r['personalization_text'] ?? null;
             $r['personalization_logo'] = $r['personalization_logo'] ?? null;
             $r['personalization_font'] = $r['personalization_font'] ?? null;

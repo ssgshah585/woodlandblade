@@ -80,11 +80,17 @@ class CartController
             }
             Response::redirect('/cart');
         } catch (\Throwable $e) {
+            $message = 'Your bag could not be updated. Please refresh and try again.';
+            if ($e instanceof \InvalidArgumentException) {
+                $message = $e->getMessage();
+            } else {
+                error_log('[Cart] ' . $e->getMessage());
+            }
             if ($request->isAjax()) {
-                Response::json(['ok' => false, 'error' => $e->getMessage()], 422);
+                Response::json(['ok' => false, 'error' => $message], 422);
                 return;
             }
-            Session::flash('error', $e->getMessage());
+            Session::flash('error', $message);
             Response::redirect($request->referer() ?: '/shop');
         }
     }
@@ -103,11 +109,17 @@ class CartController
             Session::flash('success', 'Cart updated.');
             Response::redirect('/cart');
         } catch (\Throwable $e) {
+            $message = 'Your bag could not be updated. Please refresh and try again.';
+            if ($e instanceof \InvalidArgumentException) {
+                $message = $e->getMessage();
+            } else {
+                error_log('[Cart] ' . $e->getMessage());
+            }
             if ($request->isAjax()) {
-                Response::json(['ok' => false, 'error' => $e->getMessage()], 422);
+                Response::json(['ok' => false, 'error' => $message], 422);
                 return;
             }
-            Session::flash('error', $e->getMessage());
+            Session::flash('error', $message);
             Response::redirect('/cart');
         }
     }
@@ -179,7 +191,7 @@ class CartController
                 'image_url' => asset($it['image_path']),
                 'product_url' => url('/product/' . $it['slug']),
                 'is_personalized' => !empty($it['is_personalized']),
-                'personalization_type' => $it['personalization_type'] ?? null,
+                'personalization_type' => $it['personalization_type'] ?? 'none',
                 'personalization_text' => $it['personalization_text'] ?? null,
                 'personalization_logo' => !empty($it['personalization_logo']) ? asset($it['personalization_logo']) : null,
                 'personalization_font' => $it['personalization_font'] ?? null,

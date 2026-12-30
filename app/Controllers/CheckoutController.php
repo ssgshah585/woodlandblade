@@ -93,8 +93,11 @@ class CheckoutController
             'email' => 'required|email|max:160',
             'phone' => 'required|min:5|max:40',
             'shipping_country' => 'required|min:2|max:2',
+            'shipping_state' => 'max:100',
+            'shipping_postal_code' => 'max:30',
             'shipping_city' => 'required|min:2|max:100',
             'shipping_address' => 'required|min:3|max:255',
+            'order_notes' => 'max:5000',
             'bank_account_id' => 'required|numeric',
         ]);
 
@@ -113,7 +116,12 @@ class CheckoutController
             Response::redirect('/order-confirmation/' . urlencode($order['order_number']) . '?token=' . urlencode($order['tracking_token']));
         } catch (\Throwable $e) {
             Session::flashOld($input);
-            Session::flash('error', $e->getMessage());
+            if ($e instanceof \InvalidArgumentException || get_class($e) === \RuntimeException::class) {
+                Session::flash('error', $e->getMessage());
+            } else {
+                error_log('[Checkout] ' . $e->getMessage());
+                Session::flash('error', 'We could not confirm your order. Please check your email or contact support before trying again.');
+            }
             Response::redirect('/checkout');
         }
     }

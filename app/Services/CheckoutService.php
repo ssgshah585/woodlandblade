@@ -76,6 +76,19 @@ class CheckoutService
             $currency, $rateToUsd, $grandTotal, $paymentMode, $requiredAdvance,
             $couponId, $couponCode, $reservedUntil, $now, $paymentMethod, $bankAccountId
         ) {
+            // Consume only the reviewed lines, in the same transaction as the order.
+            // A duplicate submission cannot purchase an already consumed snapshot.
+            foreach ($summary['items'] as $line) {
+                $removed = Database::execute(
+                    'DELETE FROM cart_items WHERE id = ? AND cart_id = ? AND quantity = ?',
+                    [$line['cart_item_id'], $summary['cart_id'], $line['quantity']]
+                );
+                if ($removed !== 1) {
+                    throw new \InvalidArgumentException('Your bag has changed. Review it and check for an existing order before trying again.');
+                }
+            }
+            Database::execute('UPDATE carts SET coupon_code = NULL, updated_at = ? WHERE id = ?', [$now, $summary['cart_id']]);
+
             $orderId = (int) Database::insert(
                 'INSERT INTO orders (
                     order_number, tracking_token, customer_id, guest_email, customer_name, customer_phone,
@@ -152,7 +165,7 @@ class CheckoutService
                         round($unitCost * $qty, 2),
                         (int) ($item['weight_grams'] ?? 400),
                         $isPersonalized,
-                        $item['personalization_type'] ?? null,
+                        $isPersonalized ? ($item['personalization_type'] ?? 'text') : 'none',
                         $item['personalization_text'] ?? null,
                         $item['personalization_logo'] ?? null,
                         $item['personalization_font'] ?? null,
@@ -193,28 +206,25 @@ class CheckoutService
             // Campaign link attribution (last eligible click within attribution window)
             (new AttributionService())->attachToOrder($orderId);
 
+            if ($customerId && !empty($input['save_address'])) {
+                Database::insert(
+                    'INSERT INTO customer_addresses (customer_id, label, full_name, phone, country_code, country_name, state_province, city, postal_code, address_line1, is_default)
+                     VALUES (?, "Checkout Address", ?, ?, ?, ?, ?, ?, ?, ?, 0)',
+                    [
+                        $customerId,
+                        trim((string) $input['full_name']),
+                        trim((string) $input['phone']),
+                        $shippingCountry,
+                        $summary['shipping']['country_name'],
+                        trim((string) ($input['shipping_state'] ?? '')),
+                        trim((string) $input['shipping_city']),
+                        trim((string) ($input['shipping_postal_code'] ?? '')),
+                        trim((string) $input['shipping_address']),
+                    ]
+                );
+            }
             return $orderId;
         });
-
-        // Clear cart & optionally save customer address
-        $cartService->clearCart();
-        if ($customerId && !empty($input['save_address'])) {
-            Database::insert(
-                'INSERT INTO customer_addresses (customer_id, label, full_name, phone, country_code, country_name, state_province, city, postal_code, address_line1, is_default)
-                 VALUES (?, "Checkout Address", ?, ?, ?, ?, ?, ?, ?, ?, 0)',
-                [
-                    $customerId,
-                    trim((string) $input['full_name']),
-                    trim((string) $input['phone']),
-                    $shippingCountry,
-                    $summary['shipping']['country_name'],
-                    trim((string) ($input['shipping_state'] ?? '')),
-                    trim((string) $input['shipping_city']),
-                    trim((string) ($input['shipping_postal_code'] ?? '')),
-                    trim((string) $input['shipping_address']),
-                ]
-            );
-        }
 
         $order = Order::findDetailed($orderId);
 

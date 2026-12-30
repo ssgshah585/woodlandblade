@@ -73,7 +73,7 @@ class SimplePdf
         return str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $text);
     }
 
-    public function rect(float $x, float $y, float $w, float $h, array $fillRgb = null, array $strokeRgb = null, float $lineWidth = 0.6): void
+    public function rect(float $x, float $y, float $w, float $h, ?array $fillRgb = null, ?array $strokeRgb = null, float $lineWidth = 0.6): void
     {
         $this->writeStream('q');
         $this->writeStream(sprintf('%.2F w', $lineWidth));

@@ -102,7 +102,26 @@ try {
     // Ensure no-COD enforcement
     $cartService = new CartService();
     $cartService->clearCart();
-    $cartService->addItem(1, 2); // 2x Woodland Classic Damascus Hunting Knife ($165 sale, $72 cost)
+    $normal = $cartService->addItem(1, 2);
+    assertTrue($normal['items'][0]['personalization_type'] === 'none' && (float) $normal['items'][0]['personalization_fee'] === 0.0, 'Plain bag items use none with no fee');
+    $withText = $cartService->addItem(1, 1, null, ['is_personalized' => true, 'type' => 'text', 'text' => '0']);
+    assertTrue(count($withText['items']) === 2 && $withText['items'][1]['personalization_text'] === '0'
+        && abs($withText['items'][1]['unit_price'] - $normal['items'][0]['unit_price'] - 10) < 0.001, 'Engraving remains distinct and is charged once');
+    $excessBlocked = false;
+    try {
+        $cartService->updateItemQuantity((int) $withText['items'][1]['cart_item_id'], (int) $normal['items'][0]['available_stock']);
+    } catch (\InvalidArgumentException) {
+        $excessBlocked = true;
+    }
+    assertTrue($excessBlocked, 'Personalized and plain lines share stock limits');
+    $cartService->removeItem((int) $withText['items'][1]['cart_item_id']);
+    $blocked = false;
+    try {
+        $cartService->addItem(1, 1, null, ['is_personalized' => true, 'type' => 'both', 'text' => 'QA']);
+    } catch (\InvalidArgumentException) {
+        $blocked = true;
+    }
+    assertTrue($blocked, 'Combined engraving requires a logo as well as text'); // 2x Woodland Classic Damascus Hunting Knife ($165 sale, $72 cost)
 
     $codBlocked = false;
     try {
@@ -147,6 +166,8 @@ try {
         'age_confirmed' => 1,
     ]);
     $createdOrderIds[] = (int) $orderUnpaid['id'];
+    assertTrue($orderUnpaid['items'][0]['personalization_type'] === 'none' && $cartService->getCartSummary()['item_count'] === 0,
+        'Standard checkout writes none and consumes the bag');
 
     $prodAfterReserve = Database::fetchOne('SELECT stock_quantity, reserved_quantity FROM products WHERE id = 1');
     assertTrue((int) $prodAfterReserve['reserved_quantity'] === (int) $prodBefore['reserved_quantity'] + 1, 'Placing order reserves stock inside transaction');

@@ -15,7 +15,7 @@ class InventoryService
             $qty = (int) $item['quantity'];
 
             $product = Database::fetchOne(
-                'SELECT id, name, stock_quantity, reserved_quantity FROM products WHERE id = ? FOR UPDATE',
+                'SELECT id, name, stock_quantity, reserved_quantity FROM products WHERE id = ? AND is_active = 1 AND is_archived = 0 FOR UPDATE',
                 [$productId]
             );
             if (!$product) {
@@ -28,7 +28,7 @@ class InventoryService
 
             if ($variantId) {
                 $variant = Database::fetchOne(
-                    'SELECT id, variant_name, stock_quantity FROM product_variants WHERE id = ? AND product_id = ? FOR UPDATE',
+                    'SELECT id, variant_name, stock_quantity FROM product_variants WHERE id = ? AND product_id = ? AND is_active = 1 FOR UPDATE',
                     [$variantId, $productId]
                 );
                 if (!$variant || (int) $variant['stock_quantity'] < $qty) {

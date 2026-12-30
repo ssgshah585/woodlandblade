@@ -47,8 +47,6 @@ class ImageProcessor
             default => false,
         };
 
-        imagedestroy($src);
-        imagedestroy($dst);
         return $ok;
     }
 }
