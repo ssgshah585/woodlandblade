@@ -1,4 +1,4 @@
 ---
 deployment:
   tasks:
-    - /bin/bash deployment/deploy-checkout.sh
+    - /bin/bash deployment/deploy-order-delete.sh

@@ -12,6 +12,7 @@ use App\Helpers\Security;
 use App\Libraries\SimplePdf;
 use App\Models\Order;
 use App\Services\InventoryService;
+use App\Services\UnconfirmedOrderDeletion;
 use App\Services\MailService;
 
 class OrderController
@@ -48,8 +49,10 @@ class OrderController
             $params[] = $end . ' 23:59:59';
         }
 
+        $canDelete = UnconfirmedOrderDeletion::enabled();
+        $eligibility = $canDelete ? UnconfirmedOrderDeletion::ELIGIBLE : '0';
         $orders = Database::fetchAll(
-            'SELECT o.*, oa.platform AS attr_platform, oa.link_slug_snapshot AS attr_slug
+            'SELECT o.*, (' . $eligibility . ') AS can_delete, oa.platform AS attr_platform, oa.link_slug_snapshot AS attr_slug
              FROM orders o
              LEFT JOIN order_attributions oa ON oa.order_id = o.id
              WHERE ' . implode(' AND ', $where) . '
@@ -61,6 +64,7 @@ class OrderController
             'pageTitle' => 'Orders Management | Woodland Blade Admin',
             'activeNav' => 'orders',
             'orders' => $orders,
+            'canDelete' => $canDelete,
             'filters' => ['q' => $q, 'payment_status' => $payStatus, 'order_status' => $orderStatus, 'start' => $start, 'end' => $end],
         ], 'layouts/admin'));
     }
@@ -78,7 +82,26 @@ class OrderController
             'pageTitle' => "Order {$order['order_number']} | Woodland Blade Admin",
             'activeNav' => 'orders',
             'order' => $order,
+            'canDelete' => UnconfirmedOrderDeletion::enabled() && UnconfirmedOrderDeletion::eligible($id),
         ], 'layouts/admin'));
+    }
+
+    public function deleteUnconfirmed(Request $request, array $params): void
+    {
+        $pin = $request->input('delete_pin', '');
+        $number = $request->input('order_number', '');
+        try {
+            $deleted = UnconfirmedOrderDeletion::delete(
+                (int) $params['id'], is_string($number) ? $number : '', is_string($pin) ? $pin : ''
+            );
+            Session::flash('success', 'Order ' . $deleted . ' was deleted.');
+        } catch (\DomainException $e) {
+            Session::flash('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            error_log('[Order deletion] ' . $e->getMessage());
+            Session::flash('error', 'Could not delete the order. Refresh the list and try again.');
+        }
+        Response::redirect('/admin/orders');
     }
 
     public function updateStatus(Request $request, array $params): void

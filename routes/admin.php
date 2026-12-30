@@ -81,6 +81,7 @@ $router->post('/admin/custom-orders/{id}/cancel', [CustomOrderController::class,
 $router->get('/admin/orders/export/csv', [OrderController::class, 'exportCsv'], $perm('sales.orders.view'));
 $router->get('/admin/orders/{id}', [OrderController::class, 'detail'], $perm('sales.orders.view'));
 $router->post('/admin/orders/{id}/status', [OrderController::class, 'updateStatus'], $permPost('sales.orders.manage'));
+$router->post('/admin/orders/{id}/delete', [OrderController::class, 'deleteUnconfirmed'], $permPost('sales.orders.manage'));
 $router->post('/admin/orders/{id}/shipment', [OrderController::class, 'saveShipment'], $permPost('sales.orders.manage'));
 $router->post('/admin/orders/{id}/notes', [OrderController::class, 'updateNotes'], $permPost('sales.orders.manage'));
 $router->get('/admin/orders/{id}/invoice', [OrderController::class, 'printInvoice'], $perm('sales.orders.view'));

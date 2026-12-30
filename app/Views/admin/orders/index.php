@@ -44,10 +44,16 @@
           <td class="p-3.5"><span class="wb-badge bg-white/10"><?= e(ucwords(str_replace('_', ' ', $o['payment_status']))) ?></span></td>
           <td class="p-3.5"><?= e(ucwords(str_replace('_', ' ', $o['order_status']))) ?></td>
           <td class="p-3.5 text-silver"><?= $o['attr_slug'] ? e($o['attr_platform'] . ' (' . $o['attr_slug'] . ')') : 'Direct' ?></td>
-          <td class="p-3.5 text-right"><a href="<?= e(url('/admin/orders/' . $o['id'])) ?>" class="wb-btn-ghost py-1 px-2.5 text-[11px]">Inspect</a></td>
+          <td class="p-3.5 text-right"><a href="<?= e(url('/admin/orders/' . $o['id'])) ?>" class="wb-btn-ghost py-1 px-2.5 text-[11px]">Inspect</a>
+            <?php if (!empty($o['can_delete'])): ?>
+              <button type="button" data-delete-order="<?= e(url('/admin/orders/' . $o['id'] . '/delete')) ?>" data-number="<?= e($o['order_number']) ?>">Delete Order</button>
+            <?php endif; ?>
+          </td>
         </tr>
       <?php endforeach; ?>
     </tbody>
   </table>
 </div>
 
+
+<?php if (!empty($canDelete)) require __DIR__ . '/delete_dialog.php'; ?>

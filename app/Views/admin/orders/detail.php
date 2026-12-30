@@ -10,6 +10,9 @@
     <a href="<?= e(url('/admin/orders/' . $order['id'] . '/invoice.pdf')) ?>" class="wb-btn-ghost"><?= icon('download', 'w-4 h-4') ?> Invoice PDF</a>
     <a href="<?= e(url('/admin/orders/' . $order['id'] . '/packing-slip')) ?>" target="_blank" class="wb-btn-ghost">Packing Slip</a>
     <a href="<?= e(url('/admin/orders/' . $order['id'] . '/packing-slip.pdf')) ?>" class="wb-btn-ghost">Packing PDF</a>
+    <?php if (!empty($canDelete)): ?>
+      <button type="button" data-delete-order="<?= e(url('/admin/orders/' . $order['id'] . '/delete')) ?>" data-number="<?= e($order['order_number']) ?>">Delete Order</button>
+    <?php endif; ?>
   </div>
 </div>
 
@@ -154,3 +157,5 @@
   </div>
 </div>
 
+
+<?php if (!empty($canDelete)) require __DIR__ . '/delete_dialog.php'; ?>
