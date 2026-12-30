@@ -12,12 +12,13 @@ final class UnconfirmedOrderDeletion
     // Shared by the list, detail view and locked POST. A status change cannot
     // turn an already confirmed order back into a deletable one.
     public const ELIGIBLE = <<<'SQL'
-        o.order_status IN ('new', 'awaiting_payment')
-        AND o.payment_status = 'awaiting_payment'
+        o.order_status IN ('new', 'awaiting_payment', 'cancelled')
+        AND o.payment_status IN ('awaiting_payment', 'payment_rejected')
         AND o.amount_paid = 0 AND o.paid_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.order_id = o.id
-            AND (p.amount_received <> 0 OR p.verification_status <> 'awaiting_payment'
-                 OR p.verified_at IS NOT NULL OR NULLIF(p.transaction_reference, '') IS NOT NULL))
+            AND (p.amount_received <> 0 OR p.verification_status NOT IN ('awaiting_payment', 'rejected')
+                 OR (p.verification_status = 'awaiting_payment'
+                     AND (p.verified_at IS NOT NULL OR NULLIF(p.transaction_reference, '') IS NOT NULL))))
         AND NOT EXISTS (SELECT 1 FROM payment_proofs pp WHERE pp.order_id = o.id)
         AND NOT EXISTS (SELECT 1 FROM refunds r WHERE r.order_id = o.id)
         AND NOT EXISTS (SELECT 1 FROM shipments s WHERE s.order_id = o.id)

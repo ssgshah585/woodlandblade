@@ -5,17 +5,12 @@ cd "$(dirname "$0")/.."
 live="$HOME/public_html"
 test -d "$live/app/Controllers/Admin"
 backup=$(mktemp -d "$HOME/order-admin-backup-XXXXXXXX")
-baseline=1f188e3fdd45e946576377f02a959e8aec6803b9
+baseline=2849cade5f06f8cfc155923efca4490f1e3f0101
 gitbin=/usr/local/cpanel/3rdparty/bin/git
 if [[ ! -x $gitbin ]]; then gitbin=git; fi
 "$gitbin" cat-file -e "$baseline^{commit}"
 test -s "$HOME/woodland-order-delete.hash"
-files=(
-  app/Services/UnconfirmedOrderDeletion.php
-  app/Views/admin/orders/delete_dialog.php
-  app/Controllers/Admin/OrderController.php routes/admin.php
-  app/Views/admin/orders/index.php app/Views/admin/orders/detail.php
-)
+files=(app/Services/UnconfirmedOrderDeletion.php)
 conflict=0
 for f in "${files[@]}"; do
   test -s "$f"
