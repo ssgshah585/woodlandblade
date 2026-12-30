@@ -53,7 +53,6 @@ class SupportController
                 [$selectedId]
             );
             if ($activeConv) {
-                $this->chat->markReadByAdmin($selectedId);
                 $messages = $this->chat->getMessages($selectedId, 0);
                 $notes = Database::fetchAll(
                     'SELECT n.*, a.full_name AS admin_name
@@ -112,7 +111,8 @@ class SupportController
 
     private function queryConversationList(string $tab, string $search, string $priority): array
     {
-        $where = ['1=1'];
+        $where = ['(NULLIF(TRIM(sc.customer_name), "") IS NOT NULL OR EXISTS
+            (SELECT 1 FROM support_messages m WHERE m.conversation_id = sc.id AND m.sender_type = "customer"))'];
         $params = [];
 
         if ($tab === 'ai') {
@@ -162,7 +162,6 @@ class SupportController
         if ($convId > 0) {
             $conv = Database::fetchOne('SELECT * FROM support_conversations WHERE id = ? LIMIT 1', [$convId]);
             if ($conv) {
-                $this->chat->markReadByAdmin($convId);
                 $delta = $this->chat->getMessages($convId, $afterId);
                 $custTyping = $this->chat->isTypingRecent($conv['customer_typing_at'] ?? null);
                 $readRows = Database::fetchAll(
@@ -320,6 +319,27 @@ class SupportController
         $nextPaused = empty($conv['ai_paused']);
         $this->chat->setAiPaused($id, $nextPaused, $admin);
         Session::flash('info', $nextPaused ? 'AI responses paused for this conversation.' : 'AI chat support reactivated for this conversation.');
+        Response::redirect('/admin/support?id=' . $id);
+    }
+
+    public function moderate(Request $request, array $params): void
+    {
+        $id = (int) $params['id'];
+        $action = $request->input('action');
+        $message = (int) $request->input('message_id', 0);
+        if ($action === 'read') {
+            Database::execute('UPDATE support_messages SET is_read_by_admin = 1, read_by_admin_at = COALESCE(read_by_admin_at, ?)
+                WHERE conversation_id = ? AND sender_type = "customer" AND id <= ? AND is_read_by_admin = 0',
+                [gmdate('Y-m-d H:i:s'), $id, (int) $request->input('through', 0)]);
+            Session::flash('success', 'Messages marked as read.');
+        } elseif ($action === 'delete_message' && $message > 0) {
+            Database::execute('DELETE FROM support_messages WHERE conversation_id = ? AND id = ?', [$id, $message]);
+            Session::flash('success', 'Message deleted.');
+        } elseif ($action === 'delete_chat') {
+            Database::execute('DELETE FROM support_conversations WHERE id = ?', [$id]);
+            Session::flash('success', 'Conversation deleted.');
+            Response::redirect('/admin/support');
+        }
         Response::redirect('/admin/support?id=' . $id);
     }
 

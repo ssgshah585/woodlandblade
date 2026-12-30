@@ -11,6 +11,7 @@ use App\Core\Session;
 use App\Helpers\Uploader;
 use App\Services\SupportAiService;
 use App\Services\SupportChatService;
+use App\Services\ChatContact;
 
 class SupportController
 {
@@ -26,12 +27,34 @@ class SupportController
     public function bootstrap(Request $request): void
     {
         $uuid = trim((string) $request->query('conversation_uuid', ''));
-        $lang = 'en';
-        $pageUrl = trim((string) $request->query('page', ''));
-        $forceNew = $request->query('new', '0') === '1';
-
         $settings = App::settings();
-        $conv = $this->chat->getOrCreateConversation($uuid ?: null, $lang, $pageUrl ?: null, $forceNew);
+        $conv = $uuid !== '' ? $this->chat->findOwnedConversation($uuid) : null;
+        if (!ChatContact::complete($conv)) {
+            if ($request->method() !== 'POST') {
+                Response::json(['ok' => false, 'contact_required' => true, 'csrf' => Session::csrfToken()]);
+                return;
+            }
+            if (!$this->chat->checkRateLimit('message', 'start:' . $request->ip(), 20, 300)) {
+                Response::json(['ok' => false, 'error' => 'Please wait before starting another chat.'], 429);
+                return;
+            }
+            try {
+                $contact = ChatContact::parse(
+                    (string) $request->input('name'), (string) $request->input('email'),
+                    (string) $request->input('country'), (string) $request->input('phone')
+                );
+            } catch (\InvalidArgumentException $e) {
+                Response::json(['ok' => false, 'error' => $e->getMessage()], 422);
+                return;
+            }
+            if ($conv) {
+                Database::execute('UPDATE support_conversations SET customer_name = ?, customer_email = ?, customer_phone = ? WHERE id = ?',
+                    [...array_values($contact), $conv['id']]);
+                $conv = array_replace($conv, $contact);
+            } else {
+                $conv = $this->chat->getOrCreateConversation(null, 'en', (string) $request->query('page', ''), true, $contact);
+            }
+        }
         $this->chat->markReadByCustomer((int) $conv['id']);
 
         $messages = $this->chat->getMessages((int) $conv['id'], 0);
@@ -98,7 +121,7 @@ class SupportController
         }
 
         $conv = $this->chat->findOwnedConversation($uuid);
-        if (!$conv) {
+        if (!ChatContact::complete($conv)) {
             Response::json(['ok' => false, 'error' => 'Conversation session not found.'], 404);
             return;
         }
@@ -149,7 +172,7 @@ class SupportController
         $uuid = trim((string) $request->input('conversation_uuid', ''));
         $caption = trim((string) $request->input('caption', ''));
         $conv = $this->chat->findOwnedConversation($uuid);
-        if (!$conv) {
+        if (!ChatContact::complete($conv)) {
             Response::json(['ok' => false, 'error' => 'Conversation session not found.'], 404);
             return;
         }
@@ -216,29 +239,15 @@ class SupportController
     {
         $uuid = trim((string) $request->input('conversation_uuid', ''));
         $conv = $this->chat->findOwnedConversation($uuid);
-        if (!$conv) {
+        if (!ChatContact::complete($conv)) {
             Response::json(['ok' => false, 'error' => 'Conversation session not found.'], 404);
             return;
         }
 
-        $name = trim((string) $request->input('name', $conv['customer_name'] ?? ''));
-        $email = trim((string) $request->input('email', $conv['customer_email'] ?? ''));
-        $phone = trim((string) $request->input('phone', $conv['customer_phone'] ?? ''));
+        $name = $conv['customer_name'];
+        $email = $conv['customer_email'];
+        $phone = $conv['customer_phone'];
         $issue = trim((string) $request->input('issue', ''));
-
-        if ($name === '' || mb_strlen($name) < 2) {
-            Response::json(['ok' => false, 'error' => 'Please provide your name so our support team can address you.'], 422);
-            return;
-        }
-        if ($email === '' && $phone === '') {
-            Response::json(['ok' => false, 'error' => 'Please enter your email address or phone/WhatsApp number.'], 422);
-            return;
-        }
-        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            Response::json(['ok' => false, 'error' => 'Please enter a valid email address.'], 422);
-            return;
-        }
-
         $updated = $this->chat->requestHumanHandoff($conv, $name, $email, $phone, $issue, $issue ?: 'Customer live support request');
         $messages = $this->chat->getMessages((int) $conv['id'], 0);
 
@@ -255,7 +264,7 @@ class SupportController
         $uuid = trim((string) $request->query('conversation_uuid', ''));
         $afterId = max(0, (int) $request->query('after_id', 0));
         $conv = $this->chat->findOwnedConversation($uuid);
-        if (!$conv) {
+        if (!ChatContact::complete($conv)) {
             Response::json(['ok' => false, 'error' => 'Session expired'], 404);
             return;
         }
@@ -284,7 +293,7 @@ class SupportController
     {
         $uuid = trim((string) $request->input('conversation_uuid', ''));
         $conv = $this->chat->findOwnedConversation($uuid);
-        if (!$conv) {
+        if (!ChatContact::complete($conv)) {
             Response::json(['ok' => false], 404);
             return;
         }
@@ -297,7 +306,7 @@ class SupportController
         $uuid = trim((string) $request->input('conversation_uuid', ''));
         $lang = 'en';
         $conv = $this->chat->findOwnedConversation($uuid);
-        if (!$conv) {
+        if (!ChatContact::complete($conv)) {
             Response::json(['ok' => false], 404);
             return;
         }
@@ -343,7 +352,7 @@ class SupportController
         $uuid = trim((string) $request->input('conversation_uuid', ''));
         $pid = (int) $request->input('product_id', 0);
         $conv = $this->chat->findOwnedConversation($uuid);
-        if (!$conv) {
+        if (!ChatContact::complete($conv)) {
             Response::json(['ok' => false, 'error' => 'Session not found.'], 404);
             return;
         }
@@ -391,20 +400,7 @@ class SupportController
 
     public function resetConversation(Request $request): void
     {
-        $uuid = trim((string) $request->input('conversation_uuid', ''));
-        $existing = $uuid !== '' ? $this->chat->findOwnedConversation($uuid) : null;
-        if ($existing && !in_array($existing['status'], ['resolved', 'closed'], true)) {
-            $byAi = ($existing['mode'] ?? 'ai') === 'ai';
-            $this->chat->resolveConversation((int) $existing['id'], 'closed', $byAi);
-        }
-        $lang = $request->input('lang', 'en') === 'ur' ? 'ur' : 'en';
-        $fresh = $this->chat->getOrCreateConversation(null, $lang, null, true);
-        Response::json([
-            'ok' => true,
-            'conversation' => $this->formatConversationPublic($fresh),
-            'messages' => $this->chat->getMessages((int) $fresh['id'], 0),
-            'quick_actions' => $this->chat->defaultQuickActions($lang),
-        ]);
+        $this->bootstrap($request);
     }
 
     private function formatConversationPublic(array $conv): array

@@ -359,6 +359,16 @@
     if (!ws) return;
 
     const thread = document.getElementById("admin-chat-thread");
+    const through = document.querySelector("#chat-moderation [name=through]");
+    const removeTemplate = document.getElementById("delete-chat-message");
+    function attachControls(row) {
+      if (!removeTemplate || !through) return;
+      const fragment = removeTemplate.content.cloneNode(true);
+      fragment.querySelector("button").value = row.dataset.msgId;
+      row.firstElementChild.append(fragment);
+      through.value = String(Math.max(Number(through.value), Number(row.dataset.msgId)));
+    }
+    thread?.querySelectorAll("[data-msg-id]").forEach(attachControls);
     const typingEl = document.getElementById("admin-cust-typing");
     const replyForm = document.getElementById("admin-reply-form");
     const replyInput = document.getElementById("admin-reply-input");
@@ -407,6 +417,7 @@
         const tick = st === "admin" ? `<p class="admin-read-tick mt-1 text-right text-[9px] text-silver/70" data-admin-msg="${m.id}">${m.is_read_by_customer ? "✓✓ Seen by customer" : "✓ Delivered"}</p>` : "";
         const hdr = st !== "system" ? `<div class="flex items-center justify-between gap-3 mb-1 text-[10px] text-silver/75"><span class="font-semibold text-gold">${esc(m.sender_name || st)}</span><span>${esc((m.created_at || "").slice(11, 16))} UTC</span></div>` : "";
         wrap.innerHTML = `<div class="max-w-[85%] rounded-2xl border px-3.5 py-2.5 text-xs ${cls}">${hdr}<div class="whitespace-pre-line leading-relaxed" dir="${meta.language === "ur" ? "rtl" : "ltr"}">${esc(m.body)}</div>${extra}${tick}</div>`;
+        attachControls(wrap);
         thread.appendChild(wrap);
       });
       scrollBottom();

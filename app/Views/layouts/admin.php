@@ -76,7 +76,7 @@ $admin = $currentAdmin ?? [];
       </main>
     </div>
   </div>
-  <script src="<?= e(asset('assets/js/admin.min.js')) ?>" defer></script>
+  <script src="<?= e(asset('assets/js/admin.min.js')) ?>?v=contact1" defer></script>
 </body>
 </html>
 

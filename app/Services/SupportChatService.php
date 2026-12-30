@@ -210,7 +210,7 @@ class SupportChatService
         return $out;
     }
 
-    public function getOrCreateConversation(?string $requestedUuid = null, string $lang = 'en', ?string $pageUrl = null, bool $forceNew = false): array
+    public function getOrCreateConversation(?string $requestedUuid = null, string $lang = 'en', ?string $pageUrl = null, bool $forceNew = false, array $contact = []): array
     {
         $visitorHash = $this->getVisitorTokenHash();
         $custUser = Session::get('customer_user');
@@ -242,6 +242,9 @@ class SupportChatService
             }
         }
 
+        if (!ChatContact::complete($contact)) {
+            throw new \InvalidArgumentException('A complete chat contact is required.');
+        }
         $uuid = $this->generateUuid();
         $langNorm = 'en';
         $now = gmdate('Y-m-d H:i:s');
@@ -257,9 +260,9 @@ class SupportChatService
                 $uuid,
                 $visitorHash,
                 $custId,
-                $custUser['full_name'] ?? null,
-                $custUser['email'] ?? null,
-                $custUser['phone'] ?? null,
+                $contact['customer_name'],
+                $contact['customer_email'],
+                $contact['customer_phone'],
                 $langNorm,
                 $aiEnabled ? 'ai' : 'human_pending',
                 $aiEnabled ? 0 : 1,

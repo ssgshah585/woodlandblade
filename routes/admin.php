@@ -176,6 +176,7 @@ $router->post('/admin/website/media/delete/{id}', [MediaController::class, 'dele
 
 $router->get('/admin/website/inquiries', [InquiryController::class, 'index'], $perm('website.inquiries'));
 $router->post('/admin/website/inquiries/{id}/update', [InquiryController::class, 'updateStatus'], $permPost('website.inquiries'));
+$router->post('/admin/website/inquiries/{id}/moderate', [InquiryController::class, 'moderate'], $permPost('website.inquiries'));
 
 // Configuration & Settings
 $router->get('/admin/settings/bank-accounts', [SettingsController::class, 'bankAccounts'], $perm('settings.banking'));
@@ -220,6 +221,7 @@ $router->post('/admin/support/{id}/reply', [SupportController::class, 'reply'], 
 $router->post('/admin/support/{id}/typing', [SupportController::class, 'typing'], $permPost('support.inbox'));
 $router->post('/admin/support/{id}/toggle-ai', [SupportController::class, 'toggleAi'], $permPost('support.inbox'));
 $router->post('/admin/support/{id}/status', [SupportController::class, 'updateStatus'], $permPost('support.inbox'));
+$router->post('/admin/support/{id}/moderate', [SupportController::class, 'moderate'], $permPost('support.inbox'));
 $router->post('/admin/support/{id}/note', [SupportController::class, 'addNote'], $permPost('support.inbox'));
 
 $router->get('/admin/csrf-token', [SupportController::class, 'csrfToken'], [$auth]);

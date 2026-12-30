@@ -1,5 +1,7 @@
 <?php
 $active = $activeConv;
+$displayName = static fn (array $row): string => \App\Services\ChatContact::validName((string) $row['customer_name'])
+    ? trim($row['customer_name']) : ($row['customer_email'] ?: ($row['customer_phone'] ?: 'Name unavailable'));
 $activeId = $active ? (int) $active['id'] : 0;
 $lastMsgId = !empty($messages) ? (int) end($messages)['id'] : 0;
 $avgResp = $analytics['avg_response_seconds'] ?? null;
@@ -130,7 +132,7 @@ $curPresMode = (string) ($settings['support_presence_mode'] ?? 'auto');
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="font-semibold text-xs text-champagne truncate">
-                <?= e($c['customer_name'] ?: ('Visitor #' . $c['id'])) ?>
+                <?= e($displayName($c)) ?>
                 <?php if (($c['language'] ?? 'en') === 'ur'): ?><span class="ml-1 text-[9px] text-gold border border-gold/30 rounded px-1">UR</span><?php endif; ?>
               </p>
               <p class="text-[10px] text-silver/75 truncate"><?= e($c['customer_email'] ?: 'Website Guest') ?></p>
@@ -164,7 +166,7 @@ $curPresMode = (string) ($settings['support_presence_mode'] ?? 'auto');
         <div class="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-3">
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="font-serif text-xl font-semibold text-champagne"><?= e($active['customer_name'] ?: ('Visitor #' . $active['id'])) ?></h2>
+              <h2 class="font-serif text-xl font-semibold text-champagne"><?= e($displayName($active)) ?></h2>
               <span class="wb-badge border border-gold/30 bg-obsidian text-gold text-[10px]"><?= e(strtoupper((string) $active['language'])) ?></span>
               <span class="wb-badge border border-white/15 bg-white/5 text-champagne text-[10px]">
                 <?= !empty($active['ai_paused']) ? 'AI Paused (Human Mode)' : 'AI Active' ?>
@@ -191,6 +193,12 @@ $curPresMode = (string) ($settings['support_presence_mode'] ?? 'auto');
           </div>
         </div>
 
+        <form id="chat-moderation" action="<?= e(url('/admin/support/' . $activeId . '/moderate')) ?>" method="post" class="flex flex-wrap items-center gap-2 text-xs">
+          <?= csrf_field() ?>
+          <input type="hidden" name="through" value="<?= $lastMsgId ?>">
+          <button class="wb-btn-ghost text-xs" name="action" value="read">Mark as read</button>
+          <button class="wb-btn-ghost text-xs" style="color:#fda4af" name="action" value="delete_chat" onclick="return confirm('Delete this entire conversation and its notes permanently?')">Delete conversation</button>
+        </form>
         <form action="<?= e(url('/admin/support/' . $activeId . '/status')) ?>" method="post" class="flex flex-wrap items-center gap-2 text-xs">
           <?= csrf_field() ?>
           <label class="text-[11px] text-silver">Status:</label>
@@ -216,6 +224,13 @@ $curPresMode = (string) ($settings['support_presence_mode'] ?? 'auto');
 
       <!-- Live Chronological Thread -->
       <div class="wb-card p-4 space-y-3">
+        <template id="delete-chat-message">
+          <form method="post" action="<?= e(url('/admin/support/' . $activeId . '/moderate')) ?>" onsubmit="return confirm('Delete this message permanently from the conversation?')">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="delete_message">
+            <button class="text-silver hover:text-gold" style="font-size:11px" name="message_id">Delete message</button>
+          </form>
+        </template>
         <div id="admin-chat-thread" class="space-y-3 max-h-[420px] overflow-y-auto pr-1">
           <?php foreach ($messages as $m):
               $st = $m['sender_type'];
@@ -232,7 +247,7 @@ $curPresMode = (string) ($settings['support_presence_mode'] ?? 'auto');
               <div class="max-w-[85%] rounded-2xl border px-3.5 py-2.5 text-xs <?= $bubbleCls ?>">
                 <?php if ($st !== 'system'): ?>
                   <div class="flex items-center justify-between gap-3 mb-1 text-[10px] text-silver/75">
-                    <span class="font-semibold text-gold"><?= e($m['sender_name'] ?: ucfirst($st)) ?></span>
+                    <span class="font-semibold text-gold"><?= e($st === 'customer' ? $displayName($active) : ($m['sender_name'] ?: ucfirst($st))) ?></span>
                     <span><?= e(substr((string) $m['created_at'], 11, 5)) ?> UTC</span>
                   </div>
                 <?php endif; ?>

@@ -204,9 +204,33 @@
     scrollMessages();
   }
 
-  function bootstrapChat(forceNew = false, targetUuid = null) {
+  const contact = document.getElementById("wb-contact");
+  const contactError = contact.querySelector("[role=alert]");
+  const startButton = contact.querySelector("button");
+  function requestContact() {
+    isBootstrapped = false;
+    win.classList.add("needs-contact");
+    handoffPanel?.classList.add("hidden");
+    contactError.textContent = "";
+  }
+  contact.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (bootstrapPromise) await bootstrapPromise;
+    if (isBootstrapped) return;
+    contactError.textContent = "";
+    await bootstrapChat(false, null, new FormData(contact));
+  });
+
+  function bootstrapChat(forceNew = false, targetUuid = null, details = null) {
+    if (forceNew) {
+      convUuid = "";
+      localStorage.removeItem("wb_support_uuid");
+      requestContact();
+      return;
+    }
+    startButton.disabled = true;
     if (!forceNew && !targetUuid && bootstrapPromise) return bootstrapPromise;
-    if (targetUuid) convUuid = targetUuid;
+    if (targetUuid) { requestContact(); convUuid = targetUuid; }
     const p = (async () => {
       try {
         const qs = new URLSearchParams({
@@ -215,13 +239,23 @@
           page: window.location.pathname,
           new: forceNew ? "1" : "0",
         });
+        if (details) details.set("_csrf", csrf);
         const r = await fetch(`${urls.bootstrap}?${qs.toString()}`, {
+          method: details ? "POST" : "GET", body: details,
           headers: { "X-Requested-With": "XMLHttpRequest" },
           credentials: "same-origin",
         });
         const d = await r.json();
-        if (!d?.ok) return;
         csrf = d.csrf || csrf;
+        if (!d?.ok) {
+          requestContact();
+          contactError.textContent = d.error || (d.contact_required ? "" : "Please refresh and try again.");
+          return;
+        }
+        win.classList.remove("needs-contact");
+        contact.elements.name.value = d.conversation.customer_name;
+        contact.elements.email.value = d.conversation.customer_email;
+        contact.elements.phone.value = d.conversation.customer_phone;
         convUuid = d.conversation.uuid;
         localStorage.setItem("wb_support_uuid", convUuid);
         quickActions = d.config?.quick_actions || [];
@@ -231,7 +265,10 @@
         applyAvailability(d.availability, d.conversation);
         appendMessages(d.messages, true);
       } catch (_) {
+        requestContact();
+        contactError.textContent = "Unable to connect. Please try again.";
       } finally {
+        startButton.disabled = false;
         if (bootstrapPromise === p) bootstrapPromise = null;
       }
     })();
@@ -323,6 +360,7 @@
     // Auto-recover if browser localStorage had an expired session UUID or rotated CSRF token
     if (r.status === 404 || r.status === 403 || d?.csrf_expired) {
       await bootstrapChat(r.status === 404);
+      if (!isBootstrapped) throw new Error("Contact required");
       ({ r, d } = await run());
     }
     return { r, d };
@@ -375,16 +413,10 @@
   function openHandoffForm() {
     if (!handoffPanel) return;
     ensureBootstrapped();
-    const nm = handoffPanel.querySelector('[name="name"]');
-    const em = handoffPanel.querySelector('[name="email"]');
-    const ph = handoffPanel.querySelector('[name="phone"]');
-    if (nm && !nm.value) nm.value = root.dataset.custName || "";
-    if (em && !em.value) em.value = root.dataset.custEmail || "";
-    if (ph && !ph.value) ph.value = root.dataset.custPhone || "";
     handoffPanel.classList.remove("hidden");
     // Avoid auto-focus on narrow/touch screens so mobile browsers never auto-zoom the viewport
     if (window.innerWidth >= 768) {
-      nm?.focus({ preventScroll: true });
+      handoffPanel.querySelector("textarea")?.focus({ preventScroll: true });
     }
     scrollMessages();
   }
@@ -543,9 +575,6 @@
     try {
       const fd = new FormData(handoffPanel);
       const { d } = await postChatForm(urls.handoff, {
-        name: String(fd.get("name") || ""),
-        phone: String(fd.get("phone") || ""),
-        email: String(fd.get("email") || ""),
         issue: String(fd.get("issue") || ""),
       });
       if (d?.ok) {
@@ -588,6 +617,7 @@
       let { r, d } = await uploadOnce();
       if (r.status === 404 || r.status === 403 || d?.csrf_expired) {
         await bootstrapChat(r.status === 404);
+      if (!isBootstrapped) throw new Error("Contact required");
         ({ r, d } = await uploadOnce());
       }
       fileInput.value = "";

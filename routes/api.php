@@ -15,6 +15,7 @@ $router->get('/api/checkout/quote', [CheckoutController::class, 'quoteShipping']
 
 // AI Customer Support & Live Chat Real-Time API
 $router->get('/api/support/bootstrap', [SupportController::class, 'bootstrap']);
+$router->post('/api/support/bootstrap', [SupportController::class, 'bootstrap'], [CsrfMiddleware::class]);
 $router->get('/api/support/history', [SupportController::class, 'listHistory']);
 $router->get('/api/support/poll', [SupportController::class, 'poll']);
 $router->get('/api/support/products', [SupportController::class, 'searchProducts']);

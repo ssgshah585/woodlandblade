@@ -52,7 +52,7 @@ $cust = $currentCustomer ?? [];
     role="dialog"
     aria-label="Woodland Blade Chat Support & Live Help"
     aria-hidden="true"
-    class="wb-chat-window hidden fixed bottom-4 right-3 sm:bottom-6 sm:right-6 z-[62] flex flex-col overflow-hidden rounded-2xl border border-gold/30 shadow-[0_28px_70px_-12px_rgba(0,0,0,0.88)]"
+    class="needs-contact wb-chat-window hidden fixed bottom-4 right-3 sm:bottom-6 sm:right-6 z-[62] flex flex-col overflow-hidden rounded-2xl border border-gold/30 shadow-[0_28px_70px_-12px_rgba(0,0,0,0.88)]"
   >
     <!-- Header Bar -->
     <div id="wb-chat-header" class="shrink-0 relative overflow-hidden border-b border-gold/20 px-4 py-3" style="background: linear-gradient(135deg, var(--wb-chat-hdr, #121815), #0C0E0D);">
@@ -89,6 +89,32 @@ $cust = $currentCustomer ?? [];
       </div>
     </div>
 
+    <style>
+      #wb-chat-window.needs-contact > :not(#wb-chat-header):not(#wb-contact),
+      #wb-chat-window.needs-contact :is(#wb-chat-new-btn,#wb-chat-history-btn),
+      #wb-chat-window:not(.needs-contact) #wb-contact {display:none!important}
+      #wb-contact {overflow:auto; padding:18px; font-size:13px; color:#efe9db}
+      #wb-contact label {display:block;margin:12px 0 4px}
+      #wb-contact :is(input,select) {display:block;width:100%;font-size:16px;padding:9px;margin-top:4px;color:#fff;background:#17221f;border:1px solid #86744e;border-radius:8px}
+      #wb-contact button {width:100%;margin-top:12px;padding:12px}
+      #wb-contact [role=alert] {color:#ffb8ad}
+    </style>
+    <form id="wb-contact" method="post">
+      <h3 class="font-serif text-xl text-champagne">Before we chat</h3>
+      <p class="text-silver">We’ll use these details to follow up on your question. All fields are required.</p>
+      <label>Full name<input name="name" autocomplete="name" required maxlength="120" value="<?= e((string) ($cust['full_name'] ?? '')) ?>"></label>
+      <label>Email address<input name="email" type="email" autocomplete="email" required maxlength="180" value="<?= e((string) ($cust['email'] ?? '')) ?>"></label>
+      <label>Country or region<select name="country" required autocomplete="country">
+        <option value="">Choose a calling code</option>
+        <?php foreach (\App\Services\ChatContact::countries() as $iso => [$region, $dial]): ?>
+          <option value="<?= e($iso) ?>"><?= e($region) ?> (+<?= e($dial) ?>)</option>
+        <?php endforeach; ?>
+      </select></label>
+      <label>Mobile number<input name="phone" type="tel" maxlength="40" required autocomplete="tel-national" value="<?= e((string) ($cust['phone'] ?? '')) ?>"></label>
+      <p role="alert"></p>
+      <button type="submit" class="wb-btn-primary">Start chat</button>
+    </form>
+
     <!-- Previous Conversations Drawer -->
     <div id="wb-chat-history-panel" class="hidden flex-1 min-h-0 flex-col overflow-y-auto overscroll-contain p-3.5 space-y-2.5 text-xs">
       <div class="flex items-center justify-between gap-2 border-b border-gold/20 pb-2">
@@ -120,11 +146,6 @@ $cust = $currentCustomer ?? [];
         <span class="font-semibold text-gold text-[11px] uppercase tracking-wider">Connect With Our Human Team</span>
         <button type="button" id="wb-handoff-cancel" class="text-silver hover:text-gold text-[11px]">Cancel</button>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <input type="text" name="name" required placeholder="Your Name *" class="wb-input py-1.5 px-2.5 text-base sm:text-xs">
-        <input type="text" name="phone" placeholder="Phone / WhatsApp" class="wb-input py-1.5 px-2.5 text-base sm:text-xs">
-      </div>
-      <input type="email" name="email" required placeholder="Email Address *" class="wb-input py-1.5 px-2.5 text-base sm:text-xs">
       <textarea name="issue" rows="2" placeholder="Briefly describe how we can help (custom blade, wholesale, order)..." class="wb-input py-1.5 px-2.5 text-base sm:text-xs resize-none"></textarea>
       <button type="submit" class="wb-btn-primary w-full py-2 text-xs">Start Live Support Chat</button>
     </form>

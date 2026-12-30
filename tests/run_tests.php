@@ -600,7 +600,7 @@ assertTrue(
 
 $chatSvc = new \App\Services\SupportChatService();
 $aiSvc = new \App\Services\SupportAiService($chatSvc);
-$qaConv = $chatSvc->getOrCreateConversation(null, 'en', '/', true);
+$qaConv = $chatSvc->getOrCreateConversation(null, 'en', '/', true, \App\Services\ChatContact::parse('Test Customer', 'chat@example.com', 'US', '2025550123'));
 $qaConvId = (int) $qaConv['id'];
 try {
     $resProd = $aiSvc->respondToCustomer($qaConv, 'Tell me price of Damascus Hunting Knife');
